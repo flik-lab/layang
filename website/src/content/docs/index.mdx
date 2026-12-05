@@ -1,0 +1,52 @@
+---
+title: What Layang is
+description: Layang sends gRPC, gRPC-Web, WebSocket and REST requests and serves mocks, from a workspace folder you keep in Git.
+---
+
+Layang is a desktop app and a CLI for gRPC, gRPC-Web, WebSocket and REST. Requests, proto revisions, mocks, environments and docs are YAML files in a workspace folder. The desktop app and the CLI read and write the same files, so a request you save in the app runs in CI unchanged.
+
+## A workspace is a folder
+
+```text
+workspace/
+├── layang.yml            the workspace and its format version
+├── collections/          saved requests and their examples
+├── protos/               proto revisions, kept as snapshots
+├── environments/         targets and non-secret variables
+├── mocks/                gRPC, REST and WebSocket scenarios
+├── workspace-schemas/
+├── docs/                 written and generated docs
+└── .layang/              local state: open tabs, cache, results
+```
+
+Everything except `.layang/` is meant to be committed and reviewed like code.
+
+## The same files from the command line
+
+```bash
+layang validate ./workspace
+layang mock:start ./workspace --protocol grpc --daemon
+layang docs:build ./workspace
+```
+
+`validate` exits with code 1 on any problem, so it can gate a pull request.
+
+## What it does
+
+| Area | What you get |
+|---|---|
+| Requests | REST, WebSocket, gRPC and gRPC-Web. Unary and server streaming in the app; the CLI adds client and bidirectional streaming over native gRPC. |
+| Protos | Import `.proto` files or a ZIP; browse services, methods and messages; keep revisions. |
+| Mocks | Local gRPC, REST and WebSocket mock servers. gRPC scenarios with matchers, sequences, intervals, Live Push and manual sends. |
+| Web Access | A gRPC-Web endpoint in front of the gRPC mock or another target, for browser apps. |
+| Docs | Markdown and HTML docs, OpenAPI 3.1 and gRPC references from the workspace. |
+| Benchmarks | Latency runs with exportable reports. |
+
+Layang runs on Windows and Linux.
+
+## Where to go next
+
+- [Install](/docs/getting-started/install/) the desktop app or the CLI.
+- [Mock a gRPC method](/docs/guides/mock-quickstart/) from a `.proto` file in about five minutes.
+- [CLI commands](/docs/reference/cli/): every command, from the CLI's own help.
+- [Architecture](/docs/architecture/): how the app is built, with live diagrams.

@@ -1,0 +1,50 @@
+---
+title: Source control
+description: Commit, branch, pull and push a workspace from Layang or the CLI, with checks before every commit.
+---
+
+A workspace is a Git repository like any other. Layang's **Source Control** view runs your installed `git` program, so you can also use any other Git tool on the same folder.
+
+## In the app
+
+Open **Source Control** in the left bar. It covers:
+
+- init and clone;
+- status and diff, stage, unstage and discard;
+- commit, with checks first;
+- history, branches, remotes;
+- fetch, fast-forward pull and push;
+- conflicts: detect them, continue or abort a merge.
+
+## Checks before a commit
+
+Before a commit, Layang runs the same checks as `layang git:check`:
+
+| Check | Blocks the commit when |
+|---|---|
+| Merge conflicts | a Git conflict is not resolved yet |
+| Secret scan | a changed file looks like it holds a secret |
+| Workspace | the workspace files or their references are invalid |
+| Mocks | a mock scenario is invalid |
+
+Fix what it reports, then commit again.
+
+## Repository hooks
+
+A repository you downloaded can bring its own Git hooks. Before an operation that can run them (commit, push, pull, merge, switching branch, discard), Layang asks once per repository: **Skip hooks**, **Run hooks** or **Cancel**. It asks again when the hooks change.
+
+Settings in the repository's own `.git/config` cannot make `status`, `log` or `diff` run a program.
+
+## From the command line
+
+```bash
+layang git:init ./workspace --branch main
+layang git:status ./workspace
+layang git:check ./workspace
+layang git:commit ./workspace --message "feat(grpc): add WatchHello"
+layang git:remote-add ./workspace --url https://github.com/your-org/greeter-api.git
+layang git:push ./workspace --set-upstream
+layang git:secrets ./workspace --all
+```
+
+`git:check` and `git:secrets` exit with code 1 when they find a problem, so they work in CI. Every Git command is listed in [CLI commands](/docs/reference/cli/#git).

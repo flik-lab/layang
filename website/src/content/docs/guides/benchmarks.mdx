@@ -1,0 +1,43 @@
+---
+title: Benchmarks
+description: Measure the latency of a saved request and fail a build when it gets slower.
+---
+
+A benchmark sends one saved request many times and reports how long the successful calls took.
+
+```bash
+layang benchmark ./workspace --request "Say hello" --iterations 50
+```
+
+## Options
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--iterations <n>` | 20 | Measured runs |
+| `--warmup <n>` | 1 | Runs before measuring, left out of the numbers |
+| `--period <ms>` | 0 | Pause between runs |
+| `--threshold-p95 <ms>` | none | Fail when p95 is above this |
+| `--threshold-error-rate <ratio>` | none | Fail when the share of failed runs is above this, from 0 to 1 |
+| `-o, --output <file>` | none | Write the result as JSON |
+
+The run options also apply: `--env`, `--var`, `--target`, `--transport` and `--timeout`.
+
+## What it reports
+
+| Field | Meaning |
+|---|---|
+| `total`, `passed`, `failed` | Runs, and how many succeeded |
+| `errorRate` | Failed runs divided by all runs |
+| `minMs`, `maxMs`, `averageMs` | Over successful runs |
+| `p50Ms`, `p90Ms`, `p95Ms`, `p99Ms` | Percentiles over successful runs |
+| `totalMessages`, `messagesPerSecond` | For streaming calls |
+
+## As a gate in CI
+
+```bash
+layang benchmark ./workspace --request "Say hello" \
+  --iterations 50 --threshold-p95 250 --threshold-error-rate 0.01 \
+  --output reports/say-hello-benchmark.json
+```
+
+When a threshold is crossed, the command says which one (`p95 312ms > 250ms`) and exits with code 1. Run benchmarks against a stable target: a shared staging server gives noisy numbers.

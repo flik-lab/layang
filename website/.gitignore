@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.astro/
+# public/diagrams/ is committed: CI cannot run Farchi.
+# Written by scripts/sync-docs.mjs from the repository's Markdown and the CLI help.
+src/content/docs/getting-started/cli.mdx
+src/content/docs/getting-started/windows.mdx
+src/content/docs/guides/mock-quickstart.mdx
+src/content/docs/guides/grpc-scenarios.mdx
+src/content/docs/guides/rest-mocks.mdx
+src/content/docs/guides/websocket-mocks.mdx
+src/content/docs/guides/publish-docs.mdx
+src/content/docs/guides/certificates.mdx
+src/content/docs/reference/
+src/content/docs/contributing/
+src/content/docs/changelog.mdx

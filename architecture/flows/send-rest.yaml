@@ -1,0 +1,14 @@
+id: send-rest
+name: Send a REST request from the desktop
+view: c3-main
+steps:
+  - { from: developer, to: layang.renderer.requests, does: Presses Send }
+  - { from: layang.renderer.requests, to: layang.renderer.bridge, does: electronHttp.request }
+  - { from: layang.renderer.bridge, to: layang.main.trustgate, does: ipcRenderer.invoke }
+  - { from: layang.main.trustgate, to: layang.main.ipc, does: "Checks window, frame and origin" }
+  - { from: layang.main.ipc, to: layang.main.resttransport, does: "HTTP(S) only, body up to 16 MiB" }
+  - { from: layang.main.resttransport, to: layang.main.certs, does: Trusts imported CAs for their hosts }
+  - { from: layang.main.resttransport, to: targets, does: "net.fetch, without cookies" }
+  - { from: targets, to: layang.main.resttransport, does: "Status, headers, body", ret: true }
+  - { from: layang.main.resttransport, to: layang.renderer.bridge, does: "Response, cut at 64 MiB", ret: true }
+  - { from: layang.renderer.bridge, to: layang.renderer.responses, does: Shows the response and test results, ret: true }

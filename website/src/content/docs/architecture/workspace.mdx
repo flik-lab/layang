@@ -1,0 +1,64 @@
+---
+title: Workspace files
+description: Why a Layang workspace is plain files, and the rules the writer follows so Git diffs stay small.
+---
+
+A workspace is the source of truth. React state, running mocks and open streams are all derived from it, and none of them is written back as the truth.
+
+## Three kinds of state
+
+| State | Lives in | Example |
+|---|---|---|
+| UI state | React, in the window | the text you are typing, the open tab |
+| Runtime state | the utility runtime and the mock servers | an open stream, a running mock, response bodies |
+| Durable state | workspace files | a saved request, a scenario revision, a proto snapshot |
+| Machine settings | Electron `userData` | imported certificates, granted folders, zoom, log settings |
+
+Response bodies are runtime state. They are not saved with a request unless you save them on purpose, as a documentation result.
+
+## The rules the writer follows
+
+- One saved request is one file with the protocol in its name: `say-hello.grpc.yml`, `login.rest.yml`, `events.websocket.yml`.
+- Collections and folders are directories. Moving or editing one request normally changes only that request's file.
+- Bodies, assertions, examples and mock payloads are YAML values, not JSON strings inside YAML.
+- A proto revision is an immutable snapshot of the raw `.proto` files under `protos/`. A request stores only the library id, the revision id and the method; types and checksums are derived on load.
+- Writes are per file and atomic. Index files are written last. Layang never replaces the whole directory.
+- Unknown fields are kept under `extensions`, and comments survive a rewrite.
+- Absolute paths and secrets never go into tracked files. They go into `.layang/local.yml`, which Git ignores. The writer keeps a managed block in `.gitignore`.
+
+## A request file
+
+```yaml
+version: 2
+kind: request
+info:
+  id: request-say-hello
+  name: Say hello
+  protocol: grpc
+  order: 1000
+request:
+  url: localhost:50051
+  grpc:
+    schema:
+      libraryId: proto-greeter
+      revisionId: proto-greeter-r1
+    method: demo.v1.GreeterService/SayHello
+    versionPolicy: pinned
+  body:
+    name: Ada
+  assertions:
+    grpcStatus: OK
+```
+
+## gRPC scenarios
+
+Each gRPC scenario is its own file under `mocks/grpc/scenarios/<method>/<scenario>.scenario.yml`, with a revision and a content hash. Saves compare both with the file on disk, so the app, the CLI and a text editor cannot overwrite each other unseen. The index under `mocks/grpc/.cache/` is a cache and can be deleted.
+
+Older formats are read and moved forward once, with a verified backup under `.layang/`:
+
+```bash
+layang workspace:migrate . --check
+layang workspace:migrate .
+```
+
+The full file reference comes in the Reference section.

@@ -1,0 +1,20 @@
+{
+  "name": "layang-website",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "sync": "node scripts/sync-docs.mjs",
+    "diagrams": "node scripts/build-diagrams.mjs",
+    "dev": "node scripts/sync-docs.mjs && node scripts/astro.mjs dev",
+    "build": "node scripts/sync-docs.mjs && node scripts/astro.mjs build",
+    "preview": "node scripts/astro.mjs preview"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.40.0",
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/ibm-plex-sans": "5.3.0",
+    "@fontsource/ibm-plex-sans-condensed": "5.3.0",
+    "astro": "6.4.8"
+  }
+}

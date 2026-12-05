@@ -1,0 +1,72 @@
+---
+title: Send requests
+description: Send REST, WebSocket, gRPC and gRPC-Web requests, and read unary and streaming responses.
+---
+
+import Screen from "../../../components/Screen.astro";
+
+<Screen
+  src="app-unary-dark.png"
+  light="app-unary-light.png"
+  alt="Layang with the Greeter, Orders and Health collections in the sidebar and a SayHello request with its response"
+  caption="The sample workspace: SayHello in the Greeter collection, with its response below."
+/>
+
+Requests live in **collections** in the sidebar. A saved request is one file in the workspace, for example `collections/greeter--…/say-hello--….grpc.yml`.
+
+## What each protocol supports
+
+| Protocol | Desktop app | CLI |
+|---|---|---|
+| REST | Any method; body, headers and query | Run saved requests |
+| WebSocket | Connect, send messages, watch live events | Run saved requests |
+| Native gRPC | Unary and server streaming | Unary, server, client and bidirectional streaming |
+| gRPC-Web | Unary and server streaming | Unary and server streaming |
+
+Client and bidirectional streaming run from the CLI over native gRPC, with `--message` for each message the client sends. gRPC-Web cannot carry them.
+
+## gRPC requests
+
+1. Import the `.proto` files, or a ZIP of them, under **Schemas**. Each import is a revision; a request pins the revision it was made from.
+2. Pick a method in the collection, for example `demo.v1.GreeterService/SayHello`.
+3. Choose **native gRPC** or **gRPC-Web** and the target, such as `localhost:50051`.
+4. Write the body as JSON. Field names from the proto (`user_name`) and camelCase (`userName`) both work; an unknown field fails the request instead of being dropped.
+5. Press **Send**, or **Stream** for a server-streaming method.
+
+Metadata goes in the **Metadata** tab. Authorization goes in **Auth**.
+
+## REST requests
+
+REST requests are sent by the main process, not by the window, so CORS does not block them. Cookies are not sent; put an `Authorization` header in the request instead. A body can be up to 16 MiB and a response up to 64 MiB.
+
+## Streams
+
+<Screen
+  src="app-stream-dark.png"
+  alt="A WatchHello server stream with six messages in the message list and the sixth message open as JSON"
+  caption="WatchHello over gRPC-Web: every message stays in the list, the selected one opens on the right."
+/>
+
+The response panel keeps up with long streams:
+
+- **Messages** lists every message; select one to read it.
+- **Latest JSON** follows the newest message. The old one stays visible until the new one is ready, so the view does not blink.
+- **Pause live** stops the view from moving. Scrolling alone does not pause it.
+- **Search response** finds text across messages.
+
+Message bodies stay in a background process; the window loads only what you look at. A stream of thousands of messages keeps the window responsive.
+
+## From the command line
+
+Saved requests run unchanged from the CLI:
+
+```bash
+layang run ./workspace --request "Say hello" --env development
+layang run ./workspace --transport grpc-web --method demo.v1.GreeterService/SayHello
+```
+
+Tests saved with a request run too. `--reporter junit --output report.xml` writes a report for CI. See [Run in CI](/docs/guides/ci/).
+
+## Internal and self-signed HTTPS
+
+Import the CA under the certificate settings instead of turning checks off. See [HTTPS certificates](/docs/guides/certificates/).

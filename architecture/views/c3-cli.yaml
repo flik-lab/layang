@@ -1,0 +1,9 @@
+id: c3-cli
+level: 3
+scope: layang.cli
+title: Inside the CLI
+top:    [[developer, ci]]
+rows:   [[layang.cli.commands, _, _],
+         [layang.cli.runner, layang.cli.mockd, layang.cli.schemacmd],
+         [layang.cli.docscmd, layang.cli.gitcmd, _]]
+bottom: [[targets, layang.mocks, layang.core, layang.workspace, githost]]

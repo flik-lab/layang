@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://layang.mff.web.id/sitemap.xml
+Sitemap: https://layang.mff.web.id/docs/sitemap-index.xml

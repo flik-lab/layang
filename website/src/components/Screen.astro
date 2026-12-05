@@ -1,0 +1,19 @@
+---
+// A screenshot of the app, shown as is with a caption. With `light`, the page shows the light
+// image in the light theme and `src` in the dark theme. Images live in public/screens/ and must
+// use the public sample workspace (samples/greeter.proto, localhost targets).
+interface Props {
+  src: string;
+  light?: string;
+  alt: string;
+  caption: string;
+}
+const { src, light, alt, caption } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const url = (name: string) => `${base}/screens/${name}`;
+---
+<figure class="screen not-content">
+  {light && <img class="screen-light" src={url(light)} alt={alt} width="2880" height="1800" loading="lazy" decoding="async" />}
+  <img class={light ? "screen-dark" : undefined} src={url(src)} alt={alt} width="2880" height="1800" loading="lazy" decoding="async" />
+  <figcaption>{caption}</figcaption>
+</figure>

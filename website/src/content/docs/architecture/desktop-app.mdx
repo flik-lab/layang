@@ -1,0 +1,59 @@
+---
+title: Desktop app
+description: The four kinds of process in the Layang desktop app, what each one owns, and how they talk.
+---
+
+import Diagram from "../../../components/Diagram.astro";
+
+The desktop app is an Electron app. Each process below is a container in the model: they run on one machine, but each has its own memory and can fail on its own.
+
+## The window: Workbench UI
+
+<Diagram at="c3-renderer" title="Inside the Workbench UI" height={600} />
+
+The window is React 19 built as a static Next.js export. It holds **UI state only**: open tabs, editors and what you typed. It has no Node.js, no file access and no sockets of its own. Features live in `app/playground/features/<name>/`.
+
+Everything outside the window goes through the **preload bridge** (`electron/preload.cjs`). It exposes named functions such as `window.layang.workspace.saveFolder(payload)`, never a raw `ipcRenderer`. Components do not know channel names. Every payload has a type in `types/electron.d.ts`.
+
+gRPC-Web frames are encoded and decoded in Web Workers, so a busy stream does not block typing.
+
+## The main process
+
+<Diagram at="c3-main" title="Inside the Electron main process" height={620} />
+
+The main process owns what needs privileges:
+
+- **Windows**, created with `sandbox`, `contextIsolation`, `webSecurity` and no Node integration.
+- **Workspace files**, but only inside folders you granted ([Security](/docs/architecture/security/)).
+- **Git**, with a policy for repository hooks.
+- **Certificates and secrets**, stored per machine under Electron `userData`.
+- **REST requests**, sent with `net.fetch` so CORS does not apply.
+- **Web Access**, the gRPC-Web gateway.
+
+Every IPC handler is registered through `electron/utils/trusted-ipc-main.cjs`. A call is accepted only from a registered window, from its main frame and from the trusted origin.
+
+For everything else the main process is a **router**. It passes commands to the utility runtime and passes events back. It does not run the mocks or native gRPC calls itself.
+
+## The utility runtime
+
+<Diagram at="c3-utility" title="Inside the utility runtime" height={520} />
+
+An Electron utility process is the default owner of runtime work:
+
+- the gRPC, REST and WebSocket [mock servers](/docs/architecture/mock-servers/);
+- native gRPC calls, unary and server streaming, with TLS and imported CAs;
+- large response bodies, in the payload document store.
+
+The main process talks to it with command, response and event envelopes over a `MessagePort` (`lib/runtime/runtime-protocol.cjs`). Commands have a deadline (60 seconds by default) and at most 128 can wait at once. Status is pushed with `mock.statusChanged` only when it really changes, so nothing polls.
+
+Response bodies never cross into React on the hot path. The window gets a `documentRef` and message metadata, then asks for what it shows: `payload.getLines` for the visible lines, `payload.search` for matches, `payload.getText` only when you copy.
+
+**If it crashes,** the host marks the runtime unavailable, rejects pending commands, restarts it once and announces a new generation. Active calls are not replayed. Document ids carry the generation, so a stale id cannot point into the new process. Setting `LAYANG_RUNTIME_MODE=main` runs the old main-process path, as a rollback only.
+
+## The transport runtime
+
+Each gRPC-Web transport runs in its own disposable utility process with its own payload store. It is started for the transport and thrown away after it, or when it crashes. A crash loses one call, not the app.
+
+## Why it is split this way
+
+See [the decisions](/docs/architecture/decisions/): the sandboxed window and the utility processes each have a record with the options that were considered.

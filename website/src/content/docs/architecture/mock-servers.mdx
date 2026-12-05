@@ -1,0 +1,62 @@
+---
+title: Mock servers
+description: How Layang's gRPC, REST, WebSocket and Web Access mocks pick scenarios, stream responses and take live updates.
+---
+
+import Diagram from "../../../components/Diagram.astro";
+
+<Diagram at="c3-mocks" title="Inside the mock servers" height={560} />
+
+| Server | Port | Runs in |
+|---|---|---|
+| Native gRPC mock | HTTP/2 gRPC | the utility runtime, or the CLI daemon |
+| REST mock | HTTP(S) | the utility runtime, or the CLI daemon |
+| WebSocket mock | WebSocket | the utility runtime, or the CLI daemon |
+| Web Access | gRPC-Web over HTTP(S), `127.0.0.1:28080` by default | the main process |
+
+The desktop app and the CLI run the same code: `lib/runtime/runtime-core.cjs`. They differ only in who starts and stops it. The desktop uses the utility process; the CLI uses its daemon, which also owns state files, signals and logs.
+
+## Which scenario answers
+
+gRPC methods are keyed `<ServiceFullName>/<MethodName>`, for example `demo.v1.GreeterService/SayHello`. For each call:
+
+1. The scenario you selected for the method, while it is active.
+2. Otherwise the active scenario with the highest `priority`.
+3. Otherwise no scenario: native gRPC answers `NOT_FOUND`, with a message that says why.
+
+Inactive scenarios are never used as a fallback. A selected scenario id that does not exist gives a clear error, not a crash.
+
+Scenarios can match the input with `equals`, `equals_unordered`, `contains`, `matches`, `glob`, `or` and header matchers. The matching code lives in the shared library, so the app, the CLI and the runtime agree.
+
+## Streams
+
+A server-streaming scenario sends its responses in order. With `loop: true` it repeats them by `intervalMs` and `maxLoops` (`0` means forever). An edit to a running scenario is used **on the next tick**: a stream never keeps an old snapshot.
+
+On top of that, the gateway can push into open streams: **Live Push**, **manual sends** and **periodic** delivery. It pauses when the client is slow (`write` returns `false`) and resumes on `drain`.
+
+## Save, Activate, Send
+
+These are three different things:
+
+- **Save** writes a new revision of the scenario file, with a compare-and-swap on revision and content hash. It does not change a running mock.
+- **Activate** builds a snapshot from disk inside the privileged boundary and hands it to the running mock, which acknowledges the version. The window cannot choose a body or override a hash.
+- **Manual Send** needs the saved and the acknowledged revision to match. Stale or unsaved changes are rejected.
+
+<Diagram at="flow-activate-scenario" title="Activate a gRPC mock scenario" height={600} />
+
+## REST and WebSocket rules
+
+- A request never hangs: bad percent-encoding gives `400`, a body over 10 MiB gives `413`, a scenario disabled during its delay gives `503`, an unexpected error gives a logged `500`.
+- On loopback, a request whose `Host` is not loopback is refused with `403`. This blocks DNS rebinding. `0.0.0.0` and `::` binds are narrowed to `127.0.0.1`.
+- WebSocket upgrades from a foreign website `Origin` are refused. A frame over 16 MiB closes the socket with `1009`.
+- WebSocket loops follow the gRPC rules: `loop: false` plays once; `loop: true, maxLoops: N` restarts N times. Manual sends are unlimited.
+
+## Reloading from the CLI
+
+`layang mock:reload` builds the full new plan (protos, scenarios, REST and WebSocket config) **before** it stops anything. If that fails, the running servers stay up. If the new servers fail to start, for example on a busy port, the old configuration starts again.
+
+## Browser apps: Web Access
+
+Browsers cannot speak native gRPC. Web Access accepts gRPC-Web, checks the CORS origin and forwards to the gRPC mock or to another target.
+
+<Diagram at="sequence-web-access-call" title="A browser app calls the mock" height={480} />

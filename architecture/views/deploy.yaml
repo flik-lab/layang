@@ -1,0 +1,15 @@
+id: deploy
+kind: deployment
+title: Where it runs
+boundary: Developer's workstation · Windows or Linux
+note: Mocks listen on loopback by default; the gateway warns when it listens beyond it.
+top:    [[developer, frontend, _]]
+rows:   [[layang.renderer, layang.main, layang.mocks],
+         [layang.utility, layang.transport, layang.cli],
+         [layang.settings, layang.workspace, _]]
+bottom: [[releases, githost, targets, ci]]
+groups:
+  - name: Layang desktop app
+    ids: [layang.renderer, layang.main, layang.utility, layang.transport]
+  - name: Disk
+    ids: [layang.settings, layang.workspace]

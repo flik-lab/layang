@@ -1,0 +1,26 @@
+---
+// The docs header keeps a way back to the landing page, then Starlight's own GitHub icon.
+import Default from "@astrojs/starlight/components/SocialIcons.astro";
+---
+
+<nav class="layang-home" aria-label="Layang site">
+  <a href="/">Home</a>
+  <a href="/#download">Download</a>
+</nav>
+<Default />
+
+<style>
+  .layang-home {
+    display: flex;
+    gap: 22px;
+    margin-inline-end: 0.5rem;
+  }
+  .layang-home a {
+    color: var(--sl-color-gray-2);
+    text-decoration: none;
+    font-size: 0.9375rem;
+  }
+  .layang-home a:hover {
+    color: var(--sl-color-white);
+  }
+</style>

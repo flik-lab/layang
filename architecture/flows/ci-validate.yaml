@@ -1,0 +1,12 @@
+id: ci-validate
+name: Check a workspace in CI
+view: c3-cli
+steps:
+  - { from: ci, to: layang.cli.commands, does: layang validate ./workspace --json }
+  - { from: layang.cli.commands, to: layang.core, does: Reads and validates the workspace }
+  - { from: layang.core, to: layang.workspace, does: Reads YAML files }
+  - { from: layang.cli.commands, to: layang.cli.mockd, does: layang mock:check }
+  - { from: layang.cli.mockd, to: layang.core, does: Parses every scenario }
+  - { from: layang.cli.commands, to: layang.cli.docscmd, does: layang docs:check }
+  - { from: layang.cli.docscmd, to: layang.core, does: Reads requests and examples }
+  - { from: layang.cli.commands, to: ci, does: Exit code 1 on any problem, ret: true }

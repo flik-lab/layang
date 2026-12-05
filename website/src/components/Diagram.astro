@@ -1,0 +1,44 @@
+---
+// A live architecture diagram: the offline viewer that Farchi builds from ../architecture, opened at one view or page.
+// The frame shows only the diagram (embed mode) in the docs' own theme; "Open full screen" opens the whole viewer.
+interface Props {
+  /** File under public/diagrams/, without .html. */
+  src?: string;
+  /** A view id (c1), a page (overview, doc, decisions, tech), doc-N / adr-N, flow-ID or focus-TAG. */
+  at?: string;
+  title: string;
+  height?: number;
+  /** Keep the viewer's sidebar and toolbars in the frame. */
+  chrome?: boolean;
+  /** Turn Arrange on, so readers can drag cards. Nothing is saved. */
+  arrange?: boolean;
+}
+const { src = "architecture", at = "", title, height = 520, chrome = false, arrange = false } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const file = `${base}/diagrams/${src}.html`;
+const hash = at ? `#${at}` : "";
+const href = `${file}${hash}`;
+---
+<figure class="fa-diagram not-content">
+  <div class="bar">
+    <b>{title}</b><span>live diagram</span>
+    <a href={href} target="_blank" rel="noopener">Open full screen ↗</a>
+  </div>
+  <iframe data-file={file} data-hash={hash} data-chrome={chrome ? "" : undefined} data-arrange={arrange ? "" : undefined} title={title} loading="lazy" style={`height:${height}px`}></iframe>
+</figure>
+
+<script>
+  // Point every frame at the viewer in the page's current theme, and again when the reader switches theme.
+  const theme = () => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
+  const point = () => {
+    for (const frame of document.querySelectorAll<HTMLIFrameElement>("iframe[data-file]")) {
+      const { file = "", hash = "" } = frame.dataset;
+      const arrange = frame.dataset.arrange === undefined ? "" : "&arrange";
+      const query = frame.dataset.chrome === undefined ? `?embed&theme=${theme()}${arrange}` : "";
+      const next = `${file}${query}${hash}`;
+      if (frame.getAttribute("src") !== next) frame.setAttribute("src", next);
+    }
+  };
+  point();
+  new MutationObserver(point).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+</script>

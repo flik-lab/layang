@@ -1,0 +1,11 @@
+id: c3-renderer
+level: 3
+scope: layang.renderer
+title: Inside the Workbench UI
+note: The renderer is sandboxed. Everything outside the window goes through the preload bridge.
+top:    [[developer]]
+rows:   [[layang.renderer.shell, _, _],
+         [layang.renderer.requests, layang.renderer.mockui, layang.renderer.schemas],
+         [layang.renderer.responses, layang.renderer.docsui, layang.renderer.gitui],
+         [layang.renderer.webclient, layang.renderer.bridge, _]]
+bottom: [[layang.main]]

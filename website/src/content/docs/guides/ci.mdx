@@ -1,0 +1,65 @@
+---
+title: Run in CI
+description: Validate a workspace, check its mocks and docs, and run its requests on every pull request.
+---
+
+The standalone CLI needs no Node.js and no desktop app, so it runs on a plain CI runner. Every check exits with code 1 on a problem.
+
+| Command | Fails when |
+|---|---|
+| `layang validate ./workspace` | a file or reference in the workspace is invalid |
+| `layang mock:check ./workspace` | a mock scenario is invalid |
+| `layang docs:check ./workspace` | the docs are out of date or broken |
+| `layang git:secrets ./workspace` | a changed file looks like it holds a secret |
+| `layang run ./workspace …` | a request or one of its tests fails |
+| `layang benchmark ./workspace … --threshold-p95 <ms>` | it got slower than allowed |
+
+## GitHub Actions
+
+This workflow downloads the Linux CLI from the latest release, then checks the workspace in `api/`:
+
+```yaml
+# .github/workflows/layang.yml
+name: Layang
+
+on:
+  pull_request:
+    paths: ["api/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the Layang CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo flik-lab/layang --pattern "layang-cli-linux-x64.tar.gz*"
+          sha256sum -c layang-cli-linux-x64.tar.gz.sha256
+          mkdir -p "$RUNNER_TEMP/layang"
+          tar -xzf layang-cli-linux-x64.tar.gz -C "$RUNNER_TEMP/layang"
+          echo "$RUNNER_TEMP/layang" >> "$GITHUB_PATH"
+
+      - run: layang validate api
+      - run: layang mock:check api
+      - run: layang docs:check api
+```
+
+Pin a version instead of the latest release with `gh release download v1.2.3 …`.
+
+## Run requests against a mock
+
+Requests need something to answer them. In CI that can be the workspace's own mocks:
+
+```bash
+layang mock:start api --protocol all --daemon
+layang run api --env ci --reporter junit --output reports/layang-junit.xml
+layang mock:stop api
+```
+
+`--reporter junit` writes a report most CI systems can show per test. `--bail` stops at the first failure.

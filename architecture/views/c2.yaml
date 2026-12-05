@@ -1,0 +1,14 @@
+id: c2
+level: 2
+scope: layang
+title: Containers
+note: One workspace folder, two ways in - the desktop app and the CLI.
+gap: 170
+top:    [[developer, ci, frontend, clientapp]]
+rows:   [[layang.renderer, layang.cli, layang.mocks, _],
+         [layang.main, layang.core, layang.utility, layang.transport],
+         [layang.settings, layang.workspace, _, _]]
+bottom: [[releases, githost, targets]]
+groups:
+  - name: Desktop app · Electron
+    ids: [layang.renderer, layang.main, layang.utility, layang.transport, layang.settings]

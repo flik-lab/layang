@@ -1,0 +1,132 @@
+/* Layang docs: the site's tokens (cool paper, ink, one cobalt accent) mapped onto Starlight.
+   Fonts are bundled from @fontsource; nothing loads from a CDN. */
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-sans-condensed/600.css";
+@import "@fontsource/ibm-plex-sans-condensed/700.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+:root {
+  --sl-font: "IBM Plex Sans", system-ui, sans-serif;
+  --sl-font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --layang-display: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
+  --layang-ok: #4cc38a;
+  --layang-err: #ef6b62;
+
+  /* dark */
+  --sl-color-accent-low: #18264a;
+  --sl-color-accent: #7aa2ff;
+  --sl-color-accent-high: #c3d4ff;
+  --sl-color-white: #f3f5f8;
+  --sl-color-gray-1: #e7ebf0;
+  --sl-color-gray-2: #c4ccd6;
+  --sl-color-gray-3: #9aa5b3;
+  --sl-color-gray-4: #5d6876;
+  --sl-color-gray-5: #29313b;
+  --sl-color-gray-6: #161b22;
+  --sl-color-black: #0f1318;
+}
+
+:root[data-theme="light"] {
+  --layang-ok: #1a7f4b;
+  --layang-err: #c2382f;
+  --sl-color-accent-low: #dce5fb;
+  --sl-color-accent: #1f4fd6;
+  --sl-color-accent-high: #16389a;
+  --sl-color-white: #12161d;
+  --sl-color-gray-1: #1d232c;
+  --sl-color-gray-2: #353d48;
+  --sl-color-gray-3: #4a5462;
+  --sl-color-gray-4: #7c8794;
+  --sl-color-gray-5: #d5dbe3;
+  --sl-color-gray-6: #eef1f5;
+  --sl-color-gray-7: #f4f6f8;
+  --sl-color-black: #ffffff;
+}
+
+/* The condensed face only for the page title and the site name; the rest stays quiet. */
+.site-title,
+.content-panel h1#_top {
+  font-family: var(--layang-display);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* Flat surfaces with hairlines; no rounded shadows. */
+.sl-markdown-content :is(pre, table, .expressive-code .frame) {
+  border-radius: 4px;
+}
+
+/* Live diagram frame: one surface with a hairline, square corners like the rest of the site. */
+.fa-diagram {
+  margin-top: 1.25rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--sl-color-black);
+}
+.fa-diagram .bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.8rem;
+  border-bottom: 1px solid var(--sl-color-gray-5);
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+}
+.fa-diagram .bar b {
+  color: var(--sl-color-white);
+  font-weight: 500;
+}
+.fa-diagram .bar a {
+  margin-left: auto;
+  text-decoration: none;
+}
+.fa-diagram iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+  margin: 0;
+}
+
+/* App screenshots: shown as is, one hairline, a caption that says what it shows. */
+.screen {
+  margin-top: 1.25rem;
+}
+.screen img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 4px;
+}
+.screen figcaption {
+  margin-top: 0.4rem;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+}
+:root[data-theme="light"] .screen-dark,
+:root:not([data-theme="light"]) .screen-light {
+  display: none;
+}
+
+/* The header matches the landing page: 60px high, the name in ink at 20px, a 28px logo. */
+:root {
+  --sl-nav-height: 60px;
+  --sl-color-bg-nav: #0f1318;
+}
+:root[data-theme="light"] {
+  --sl-color-bg-nav: #f4f6f8;
+}
+/* `.header` in front: Starlight's own rule on .site-title is scoped and wins otherwise. */
+.header .site-title {
+  gap: 10px;
+  color: var(--sl-color-white);
+  font-size: 1.25rem;
+}
+.header .site-title img {
+  height: 28px;
+  width: 28px;
+}

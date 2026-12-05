@@ -1,0 +1,40 @@
+---
+title: Architecture
+description: How Layang is built - processes, the shared library, mock servers and the CLI - with live diagrams from the architecture model.
+---
+
+import Diagram from "../../../components/Diagram.astro";
+
+The diagrams on these pages come from the model in [`architecture/`](https://github.com/flik-lab/layang/tree/main/architecture) in the repository. Click a box to see what it does and where its code is. Use **Open full screen** for every view, the flows, the decisions and the full arc42 document.
+
+## Containers
+
+<Diagram at="c2" title="Layang · Containers" height={640} />
+
+Layang has two ways into one workspace folder: the desktop app and the CLI. Both use the shared library in `lib/`, so a scenario behaves the same in the app, in the CLI and in CI.
+
+The desktop app is four kinds of process:
+
+| Process | Owns |
+|---|---|
+| Workbench UI | The window: editors, viewers and UI state. Sandboxed, no file or network access of its own. |
+| Electron main process | Windows, workspace files, Git, certificates, the REST transport and Web Access. Routes everything else to the utility runtime. |
+| Utility runtime | The gRPC, REST and WebSocket mocks, native gRPC calls and large response bodies. |
+| Transport runtime | One throwaway process per gRPC-Web transport and its payloads. |
+
+## Context
+
+<Diagram at="c1" title="Layang · Context" height={480} />
+
+## Read on
+
+| Page | What it covers |
+|---|---|
+| [Desktop app](/docs/architecture/desktop-app/) | The window, the main process, the utility runtime, the transport runtime |
+| [Mock servers](/docs/architecture/mock-servers/) | Scenario selection, streams, Save / Activate / Send, Web Access |
+| [CLI and shared library](/docs/architecture/cli-and-library/) | Why the CLI gives the same result as the app |
+| [Workspace files](/docs/architecture/workspace/) | The kinds of state and the rules for files |
+| [Flows](/docs/architecture/flows/) | Requests, streams and activation, step by step |
+| [Security](/docs/architecture/security/) | What stops a workspace or a page from running code |
+| [Deployment and logs](/docs/architecture/deployment/) | Packages and logging |
+| [Decisions](/docs/architecture/decisions/) | The choices and the options considered |

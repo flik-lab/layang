@@ -1,0 +1,39 @@
+---
+title: Deployment and logs
+description: Where Layang runs, how it is packaged, and what it logs.
+---
+
+import Diagram from "../../../components/Diagram.astro";
+
+<Diagram at="deploy" title="Where it runs" height={560} />
+
+Everything runs on your machine. There is no Layang server.
+
+## Packages
+
+| Artifact | Built by |
+|---|---|
+| `LayangSetup.exe` (Squirrel) and a ZIP | `pnpm run desktop:win` |
+| `.deb`, `.rpm` and a ZIP | `pnpm run desktop:linux` |
+| `layang-cli-windows-x64.zip`, `layang-cli-linux-x64.tar.gz` | `pnpm run cli:dist` |
+
+The release workflow runs `typecheck`, `lint`, `test` and `build` first, then packages each platform and publishes a `SHA256SUMS` file for all assets.
+
+## Logs
+
+| Mode | Level | Console | File |
+|---|---|---|---|
+| Development | `debug` | on | on |
+| Packaged | `info` | off | on |
+
+One log file is at most 5 MB, the folder at most 50 MB, and files older than 14 days are removed. You can change the level, open the folder or clear logs from the app without a restart; the settings are saved per machine.
+
+Request and response bodies are not logged. Secret metadata (`authorization`, `cookie`, `set-cookie`, `x-api-key`, `proxy-authorization`) is redacted in gateway captures.
+
+For a single run, environment variables override the saved settings:
+
+```bash
+LAYANG_LOG_LEVEL=debug
+LAYANG_LOG_CONSOLE=1
+LAYANG_LOG_RETENTION_DAYS=14
+```
