@@ -1,0 +1,41 @@
+---
+title: Security
+description: What stops a downloaded workspace or a hostile page from running code through Layang.
+---
+
+Layang opens workspaces from anywhere and talks to untrusted servers. The rule is simple: **opening a workspace runs no code**, and the window can only ask, never act.
+
+## The window
+
+- `sandbox`, `contextIsolation` and `webSecurity` are on; Node integration is off.
+- The packaged window has a Content-Security-Policy, added by `scripts/apply-csp.cjs`. Inline scripts are allowed only by hash; there is no `'unsafe-eval'`. protobufjs builds codecs with `new Function`, so gRPC-Web encoding runs in a worker loaded from its own file.
+- Every Chromium permission request (camera, microphone, location, notifications, devices) is denied, except clipboard writes.
+
+## IPC
+
+- Every handler is registered through `trusted-ipc-main.cjs`: a registered window, its main frame and the trusted origin only.
+- The REST bridge accepts HTTP(S) only, limits a body to 16 MiB and a response to 64 MiB, and caps active requests per window.
+
+## Folders
+
+The window names folders in many calls. The main process does not trust those names. `electron/utils/workspace-access.cjs` keeps the folders you granted, and every handler that reads, writes, opens, runs Git or runs the CLI checks it.
+
+A folder is granted when you pick it in a folder dialog, when it is the default or saved workspace, when it is passed on the command line, or when you confirm an "Allow folder access" dialog. Paths are checked after symlinks are resolved, so a link cannot point outside. A filesystem root is never granted. Opening executables and scripts is refused.
+
+## Git
+
+Git always runs with `core.fsmonitor=false`, `core.pager=cat` and `protocol.ext.allow=never`, so a repository's own `.git/config` cannot make `status`, `log` or `diff` run a program.
+
+Before an operation that can run hooks (commit, push, pull, merge, switch, discard), Layang asks once per repository: **Skip hooks**, **Run hooks** or **Cancel**. It asks again when the hooks change.
+
+## Certificates
+
+Invalid HTTPS certificates are rejected by default. You can import `.pem`, `.crt` or `.cer` files; they are stored per machine, never in the workspace. An imported CA is trusted only for the hosts it signed. A bypass switch exists for local labs; it does not apply to native gRPC.
+
+## The packaged app
+
+Electron fuses are set in `forge.config.js`: `NODE_OPTIONS` and `--inspect` are ignored, the app loads only from an integrity-checked `app.asar`, and `RunAsNode` is off.
+
+## Mocks on your network
+
+Mocks listen on loopback by default. REST refuses requests whose `Host` is not loopback (DNS rebinding); WebSocket refuses foreign website origins. The gateway warns when it is set to listen beyond loopback.

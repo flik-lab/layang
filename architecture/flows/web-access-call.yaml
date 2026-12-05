@@ -1,0 +1,11 @@
+id: web-access-call
+name: A browser app calls the mock through Web Access
+view: c3-mocks
+steps:
+  - { from: clientapp, to: layang.mocks.webproxy, does: gRPC-Web POST to 127.0.0.1:28080 }
+  - { from: layang.mocks.webproxy, to: layang.mocks.grpcmock, does: "Checks the CORS origin, forwards as native gRPC" }
+  - { from: layang.mocks.grpcmock, to: layang.core.matchers, does: Picks the active scenario and matches the input }
+  - { from: layang.core.matchers, to: layang.mocks.grpcmock, does: "The scenario, or none", ret: true }
+  - { from: layang.mocks.grpcmock, to: layang.mocks.webproxy, does: "Response, or NOT_FOUND", ret: true }
+  - { from: layang.mocks.gateway, to: layang.mocks.grpcmock, does: Pushes later stream messages }
+  - { from: layang.mocks.webproxy, to: clientapp, does: gRPC-Web frames, ret: true }

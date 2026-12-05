@@ -1,0 +1,17 @@
+id: activate-scenario
+name: Activate a gRPC mock scenario
+steps:
+  - { from: developer, to: layang.renderer.mockui, does: Edits a scenario and presses Save }
+  - { from: layang.renderer.mockui, to: layang.renderer.bridge, does: "mock-scenario:save with revision and hash" }
+  - { from: layang.renderer.bridge, to: layang.main.trustgate, does: ipcRenderer.invoke }
+  - { from: layang.main.trustgate, to: layang.main.ipc, does: Passes the trusted call }
+  - { from: layang.main.ipc, to: layang.core.scenarios, does: "Compare-and-swap save" }
+  - { from: layang.core.scenarios, to: layang.workspace, does: "mocks/grpc/scenarios/... .scenario.yml" }
+  - { from: developer, to: layang.renderer.mockui, does: Presses Activate }
+  - { from: layang.renderer.mockui, to: layang.main.ipc, does: "mock-grpc:update" }
+  - { from: layang.main.ipc, to: layang.core.scenarios, does: "Builds the snapshot from disk, not from the renderer" }
+  - { from: layang.main.ipc, to: layang.main.runtimehost, does: Routes the update }
+  - { from: layang.main.runtimehost, to: layang.utility.runtimecore, does: Update command }
+  - { from: layang.utility.runtimecore, to: layang.mocks.grpcmock, does: "Replaces the config; the server keeps running" }
+  - { from: layang.utility.runtimecore, to: layang.main.runtimehost, does: "mock.statusChanged", ret: true }
+  - { from: layang.main.runtimehost, to: layang.renderer.mockui, does: Shows Live, ret: true }

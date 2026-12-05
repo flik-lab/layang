@@ -1,0 +1,52 @@
+---
+title: Environments and variables
+description: Keep targets and variables per environment, share them in Git, and keep secrets and personal choices out of it.
+---
+
+An environment holds the targets for each protocol and a set of variables. Requests use them, so the same request runs against `development` and `staging` without edits.
+
+## An environment file
+
+Environments live in `environments/` and are committed:
+
+```yaml
+# environments/development.environment.yml
+version: 2
+kind: environment
+environment:
+  key: development
+  label: Development
+  targets:
+    rest: http://localhost:3000
+    grpcNative: localhost:50051
+    grpcWeb: http://localhost:8080
+    websocket: ws://localhost:8090
+  variables:
+    userName: Ada
+```
+
+Use a variable as `{{userName}}` in a URL, a header or a body.
+
+## What stays out of Git
+
+Only shared, non-secret values belong in a tracked environment file.
+
+| Kept in | What |
+|---|---|
+| `environments/*.environment.yml` | Shared targets and variables (tracked) |
+| `environments/*.local.yml`, `*.secret.yml` | Your own overrides and secrets (ignored) |
+| `.layang/local.yml` | The environment you last picked for each request, and local paths (ignored) |
+
+Layang keeps these ignore rules in a managed block of the workspace's `.gitignore`. Before a commit, the Source Control check scans changed files for secrets. See [Source control](/docs/guides/source-control/).
+
+A request can name a shared default with `request.defaults.environment`. Switching environments in the app does not change any tracked file.
+
+## From the command line
+
+```bash
+layang run ./workspace --env staging
+layang run ./workspace --env staging --var userName=Grace
+layang run ./workspace --env staging --strict-variables
+```
+
+`--var` overrides one variable and can be repeated. `--strict-variables` fails the run when a `{{variable}}` has no value, instead of sending the text as is.

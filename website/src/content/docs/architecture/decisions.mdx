@@ -1,0 +1,19 @@
+---
+title: Decisions
+description: The architecture decisions behind Layang, with the options that were considered.
+---
+
+import Diagram from "../../../components/Diagram.astro";
+
+| # | Decision |
+|---|---|
+| 0001 | Workspace folders are the source of truth |
+| 0002 | The renderer reaches the system only through the preload bridge |
+| 0003 | Long-running runtime work runs in utility processes |
+| 0004 | One YAML file per gRPC scenario, with revisions |
+
+Click a decision to read its context, the options and the consequences. Each one also lists the parts of the system it affects.
+
+<Diagram at="decisions" title="Architecture decisions" height={620} />
+
+The records live in `architecture/decisions/` in the repository. Older notes, such as ADR-0015 on the secure renderer boundary and the REST transport, are in `docs/architecture/adr/`.

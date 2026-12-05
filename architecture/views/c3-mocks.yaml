@@ -1,0 +1,9 @@
+id: c3-mocks
+level: 3
+scope: layang.mocks
+title: Inside the mock servers
+note: Scenario selection and matching come from the shared library, so the desktop, the CLI and the runtime agree.
+top:    [[clientapp, layang.utility, layang.main, layang.cli]]
+rows:   [[layang.mocks.webproxy, layang.mocks.restmock, layang.mocks.wsmock],
+         [layang.mocks.gateway, layang.mocks.grpcmock, _]]
+bottom: [[targets, layang.core, layang.workspace]]

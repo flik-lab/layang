@@ -1,0 +1,10 @@
+id: c3-main
+level: 3
+scope: layang.main
+title: Inside the Electron main process
+note: Every IPC handler is registered through the trusted gate; the renderer never reaches files or sockets.
+top:    [[developer, layang.renderer, releases]]
+rows:   [[layang.main.windows, layang.main.trustgate, layang.main.ipc, _],
+         [layang.main.access, layang.main.resttransport, layang.main.runtimehost, _],
+         [layang.main.migration, layang.main.certs, layang.main.githooks, _]]
+bottom: [[layang.workspace, layang.settings, githost, targets, layang.mocks, layang.utility, layang.transport]]

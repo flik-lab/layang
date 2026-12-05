@@ -1,0 +1,9 @@
+id: c3-utility
+level: 3
+scope: layang.utility
+title: Inside the utility runtime
+note: Main routes commands; the utility process runs them. The renderer gets documentRefs, never the full payloads.
+top:    [[layang.main, layang.cli]]
+rows:   [[layang.utility.runtimecore, _],
+         [layang.utility.nativegrpc, layang.utility.payloads]]
+bottom: [[layang.mocks, targets]]

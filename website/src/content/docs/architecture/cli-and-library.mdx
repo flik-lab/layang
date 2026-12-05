@@ -1,0 +1,41 @@
+---
+title: CLI and shared library
+description: How the layang CLI and the desktop app share one library, so a workspace gives the same result in both.
+---
+
+import Diagram from "../../../components/Diagram.astro";
+
+## The CLI
+
+<Diagram at="c3-cli" title="Inside the CLI" height={540} />
+
+`layang` is a Node.js program shipped with its own Node runtime, so it needs no install of Node. It never creates a separate project format: it works on the same workspace folder as the desktop app.
+
+| Command group | Does |
+|---|---|
+| `run`, `example:*`, `benchmark` | Sends saved requests and examples, runs their tests, measures latency |
+| `validate`, `workspace:*`, `parity` | Checks and migrates the workspace |
+| `mock:*` | Starts, reloads, inspects and stops the mock servers, in the foreground or as a daemon |
+| `schema:*` | Imports, diffs, archives and repairs proto revisions |
+| `docs:*` | Builds and checks Markdown and HTML docs |
+| `git:*` | The same Git operations as the desktop, plus `git:secrets` |
+| `gateway:*` | Legacy gateway profiles, kept for compatibility |
+
+`validate`, `mock:check` and `docs:check` exit with code 1 on any problem, so the CLI can gate a pull request:
+
+<Diagram at="sequence-ci-validate" title="Check a workspace in CI" height={460} />
+
+Inside the desktop app, the integrated terminal runs the same CLI in a utility process. A background mock it starts (`--daemon`) is forked by the main process for a granted workspace only, and stops when the app quits. A daemon started by the standalone CLI is an ordinary detached process.
+
+## The shared library
+
+<Diagram at="c3-core" title="Inside the shared library" height={460} />
+
+`lib/` holds the code both sides need:
+
+- **Workspace codec:** reads and writes workspace v6. Electron and the CLI both call `readGitWorkspace()`, so requests, local overlays, scenarios and pinned protos resolve the same way.
+- **Scenario repository:** the only store of gRPC scenario bodies, with revisions and content hashes.
+- **Mock matching:** scenario selection and matchers.
+- **Proto loader:** loads proto revisions into a catalog.
+
+This is why the CLI is not a second implementation. A fix in `lib/` reaches the app and CI together.

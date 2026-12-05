@@ -13,7 +13,10 @@
       "!**/out",
       "!**/node_modules",
       "!**/tsconfig.tsbuildinfo",
-      "!playground.html"
+      "!playground.html",
+      "!website/dist",
+      "!website/.astro",
+      "!website/public/diagrams"
     ]
   },
   "formatter": {
@@ -70,9 +73,7 @@
   },
   "overrides": [
     {
-      "includes": [
-        "package.json"
-      ],
+      "includes": ["package.json"],
       "json": {
         "formatter": {
           "expand": "auto"
@@ -80,18 +81,22 @@
       }
     },
     {
-      "includes": [
-        "electron/**",
-        "lib/**/*.cjs",
-        "lib/**/*.mjs",
-        "scripts/**",
-        "bin/**",
-        "tests/**"
-      ],
+      "includes": ["electron/**", "lib/**/*.cjs", "lib/**/*.mjs", "scripts/**", "bin/**", "tests/**"],
       "linter": {
         "rules": {
           "correctness": {
             "noComponentHookFactories": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["website/**/*.astro"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedVariables": "off",
+            "noUnusedImports": "off"
           }
         }
       }

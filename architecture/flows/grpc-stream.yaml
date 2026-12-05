@@ -1,0 +1,16 @@
+id: grpc-stream
+name: Stream a native gRPC call
+steps:
+  - { from: developer, to: layang.renderer.requests, does: Sends a server-streaming request }
+  - { from: layang.renderer.requests, to: layang.renderer.bridge, does: Command and metadata only }
+  - { from: layang.renderer.bridge, to: layang.main.trustgate, does: ipcRenderer.invoke }
+  - { from: layang.main.trustgate, to: layang.main.ipc, does: Passes the trusted call }
+  - { from: layang.main.ipc, to: layang.main.runtimehost, does: Routes the call }
+  - { from: layang.main.runtimehost, to: layang.utility.runtimecore, does: Call command over the MessagePort }
+  - { from: layang.utility.runtimecore, to: layang.utility.nativegrpc, does: Starts the call }
+  - { from: layang.utility.nativegrpc, to: targets, does: "gRPC over TLS with imported CAs" }
+  - { from: targets, to: layang.utility.nativegrpc, does: Stream messages, ret: true }
+  - { from: layang.utility.nativegrpc, to: layang.utility.payloads, does: Stores each body as a document }
+  - { from: layang.utility.runtimecore, to: layang.main.runtimehost, does: "Event with a documentRef, not the body", ret: true }
+  - { from: layang.main.runtimehost, to: layang.renderer.responses, does: Message metadata, ret: true }
+  - { from: layang.renderer.responses, to: layang.utility.payloads, does: "payload.getLines for the visible lines" }

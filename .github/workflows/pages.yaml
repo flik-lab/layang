@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "github-pages/**"
+      - "website/**"
       - ".github/workflows/pages.yaml"
       - "lib/docs-*.cjs"
       - "lib/docs-core.mjs"
@@ -55,6 +56,17 @@ jobs:
           node bin/layang.cjs docs:build "$workspace" --check
           mkdir -p github-pages/reference
           cp -R "$workspace/docs/site/." github-pages/reference/
+
+      # The docs site has its own lockfile, outside the app's pnpm workspace. Its architecture
+      # diagrams (website/public/diagrams/) are built locally with Farchi and committed.
+      - name: Install docs site dependencies
+        run: pnpm --dir website install --frozen-lockfile --ignore-workspace
+
+      - name: Build docs site
+        run: |
+          pnpm --dir website build
+          mkdir -p github-pages/docs
+          cp -R website/dist/. github-pages/docs/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

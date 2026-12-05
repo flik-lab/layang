@@ -1,0 +1,9 @@
+id: c3-core
+level: 3
+scope: layang.core
+title: Inside the shared library
+note: The desktop and the CLI use the same modules, so both read and write the same workspace files.
+top:    [[layang.main, layang.cli, layang.mocks]]
+rows:   [[layang.core.codec, layang.core.scenarios],
+         [layang.core.matchers, layang.core.protoload]]
+bottom: [[layang.workspace]]

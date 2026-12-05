@@ -1,0 +1,480 @@
+# Layang, described with Farchi.
+# Format: Farchi model spec v1. Check with: farchi check architecture
+
+technologies:
+  node:        { name: Node.js, version: "22", category: platform, note: "Main process, utility processes and the CLI" }
+  electron:    { name: Electron, version: "45", category: framework, note: "Desktop shell; sandboxed renderer, locked fuses" }
+  nextjs:      { name: Next.js, version: "16", category: framework, note: Static export loaded by the desktop window }
+  react:       { name: React, version: "19", category: framework }
+  typescript:  { name: TypeScript, version: "6", category: language, note: Renderer and browser-side clients }
+  commonjs:    { name: JavaScript (CommonJS), category: language, note: "Main process, runtimes, CLI and shared library" }
+  grpcjs:      { name: "@grpc/grpc-js", version: "1.14", category: library, note: Native gRPC client and mock server }
+  protobufjs:  { name: protobufjs, version: "8", category: library, note: Proto parsing and gRPC-Web encoding }
+  codemirror:  { name: CodeMirror, version: "6", category: library, note: "Request, scenario and YAML editors" }
+  tailwind:    { name: Tailwind CSS, version: "4", category: library }
+  forge:       { name: Electron Forge, version: "8", category: build, note: Windows and Linux installers }
+  yaml:        { name: YAML, category: standard, note: Canonical format of workspace files }
+  git:         { name: Git, category: tool, note: Called as a program; repository hooks need consent }
+
+elements:
+
+  # ---------------------------------------------------------------- people
+  developer:
+    kind: actor
+    name: API developer
+    desc: Builds and saves requests, imports protos, writes mock scenarios and docs.
+
+  frontend:
+    kind: actor
+    name: Front-end developer
+    desc: Builds an app against Layang's mocks before the real back end exists.
+
+  # ---------------------------------------------------------------- outside systems
+  targets:
+    kind: system
+    external: true
+    shape: world
+    name: Target APIs
+    tech: REST · WebSocket · gRPC · gRPC-Web
+    desc: The real services a request is sent to, often internal and with self-signed certificates.
+
+  clientapp:
+    kind: system
+    external: true
+    shape: client
+    name: App under development
+    tech: Browser or service
+    desc: Calls Layang's mock servers instead of the real back end.
+
+  githost:
+    kind: system
+    external: true
+    name: Git host
+    tech: GitHub, GitLab or any remote
+    desc: Holds workspaces as normal repositories for review and sharing.
+
+  ci:
+    kind: system
+    external: true
+    name: CI pipeline
+    tech: GitHub Actions or any runner
+    desc: Runs the standalone CLI to validate workspaces, check mocks and build docs.
+
+  releases:
+    kind: system
+    external: true
+    name: GitHub Releases and Pages
+    desc: Ships installers and the portable CLI; hosts the website.
+
+  # ---------------------------------------------------------------- Layang
+  layang:
+    kind: system
+    name: Layang
+    desc: Local-first API workbench for REST, WebSocket, gRPC and gRPC-Web, with mocks, docs and benchmarks. Workspace folders are the source of truth.
+    children:
+
+      renderer:
+        kind: container
+        shape: webapp
+        name: Workbench UI
+        stack: [react, nextjs, typescript, tailwind, codemirror]
+        tech: React 19 · Next.js static export
+        desc: The desktop window. Edits requests, scenarios and docs; holds UI state only. No Node or file access.
+        code: app/playground/
+        children:
+          shell:
+            kind: component
+            name: Shell and navigation
+            desc: Requests, Schemas, Services, Docs, Source Control and Settings; tabs and sidebar.
+            code: app/playground/features/shell/
+          requests:
+            kind: component
+            name: Request editor and runner
+            desc: Builds REST, WebSocket, gRPC and gRPC-Web requests, runs them and their tests.
+            code: app/playground/features/request-runner/
+          responses:
+            kind: component
+            name: Response viewer
+            desc: Shows bodies, headers, stream messages and timings.
+            code: app/playground/features/response-viewer/
+          schemas:
+            kind: component
+            name: Proto library
+            desc: Imports protos and ZIPs, browses services and methods, keeps revisions.
+            code: app/playground/features/proto-library/
+          mockui:
+            kind: component
+            name: Mock scenario editor
+            desc: Edits scenarios from templates, activates revisions, sends manual stream messages.
+            code: app/playground/features/mock-server/
+          docsui:
+            kind: component
+            name: Docs and examples
+            desc: Writes request docs and examples; builds Markdown and HTML.
+            code: app/playground/features/documentation/
+          gitui:
+            kind: component
+            name: Source control
+            desc: Status, diff, stage, commit, branches and remotes of the workspace.
+            code: app/playground/features/git/
+          webclient:
+            kind: component
+            name: gRPC-Web client and workers
+            stack: [typescript, protobufjs]
+            desc: Encodes and decodes gRPC-Web frames in Web Workers, off the UI thread.
+            code: lib/grpc-web-client.ts
+          bridge:
+            kind: component
+            name: Preload bridge
+            desc: window.layang and electronHttp, the only door to the main process.
+            code: electron/preload.cjs
+
+      main:
+        kind: container
+        shape: service
+        name: Electron main process
+        stack: [electron, node, commonjs]
+        tech: Electron 45 · Node.js 22
+        desc: Owns windows, files, Git, certificates and the runtimes. Accepts IPC only from trusted windows.
+        code: electron/
+        apis:
+          - id: ipc
+            name: IPC handlers
+            protocol: ipcMain.handle, trusted senders only
+        children:
+          trustgate:
+            kind: component
+            name: Trusted IPC gate
+            desc: Every handler is registered through it; checks window, frame and origin.
+            code: electron/utils/trusted-ipc-main.cjs
+          ipc:
+            kind: component
+            name: IPC handlers
+            desc: One module per area - mocks, gateway, native gRPC, REST, Git, CLI, logger, settings.
+            code: electron/ipc/
+          windows:
+            kind: component
+            name: Window manager
+            desc: Creates windows with sandbox, context isolation and a navigation policy.
+            code: electron/window/
+          access:
+            kind: component
+            name: Workspace access
+            desc: Allows only folders the user granted; reads and writes inside them.
+            code: electron/utils/workspace-access.cjs
+          resttransport:
+            kind: component
+            name: REST transport
+            desc: Sends REST calls with net.fetch; size limits, cancellation and a cap per sender.
+            code: electron/services/rest-request-transport.cjs
+          certs:
+            kind: component
+            name: Certificates and secrets
+            desc: Imported CAs trusted only for the hosts they sign; secrets in OS safe storage.
+            code: electron/utils/certificate-settings.cjs
+          githooks:
+            kind: component
+            name: Git with hook policy
+            stack: [git]
+            desc: Runs Git; asks before a repository's own hooks run.
+            code: lib/git-client.cjs
+          runtimehost:
+            kind: component
+            name: Runtime hosts
+            desc: Start, restart once and dispose utility processes; deadlines and a cap on pending commands. Routes lifecycle commands only.
+            code: electron/runtime/
+          migration:
+            kind: component
+            name: Workspace migration
+            desc: Reads v4 and v5 workspaces and moves them to v6 with backups.
+            code: electron/services/workspace-migration.cjs
+
+      mocks:
+        kind: container
+        shape: service
+        name: Mock servers
+        stack: [node, grpcjs, commonjs]
+        tech: In the utility runtime or the CLI daemon; Web Access in the main process
+        desc: Serves scenarios from the workspace on loopback ports. Takes live updates without a restart.
+        code: electron/services/
+        apis:
+          - id: grpc
+            name: Native gRPC mock
+            short: gRPC
+            protocol: HTTP/2 gRPC
+          - id: grpcweb
+            name: Web Access
+            short: gRPC-Web
+            protocol: gRPC-Web over HTTP(S), default 127.0.0.1:28080, CORS allowlist
+          - id: rest
+            name: REST mock
+            short: REST
+            protocol: HTTP(S)
+          - id: ws
+            name: WebSocket mock
+            short: WS
+            protocol: WebSocket
+        children:
+          grpcmock:
+            kind: component
+            name: gRPC mock server
+            desc: Picks the active scenario per method, matches input, sends unary and stream responses.
+            code: electron/services/grpc-mock-server.cjs
+          gateway:
+            kind: component
+            name: Gateway and stream scheduler
+            desc: Live Push, manual sends and periodic streams; pauses on backpressure.
+            code: electron/services/grpc-gateway-server.cjs
+          webproxy:
+            kind: component
+            name: Web Access proxy
+            desc: Turns gRPC-Web into gRPC towards the mock or another target.
+            code: electron/services/grpc-web-proxy-server.cjs
+          restmock:
+            kind: component
+            name: REST mock server
+            desc: Matches routes to scenarios; refuses DNS-rebinding requests on loopback.
+            code: electron/services/rest-mock-server.cjs
+          wsmock:
+            kind: component
+            name: WebSocket mock server
+            desc: Sends scripted messages with interval, loop and max-loop.
+            code: electron/services/ws-mock-server.cjs
+
+      utility:
+        kind: container
+        shape: service
+        name: Utility runtime
+        stack: [electron, node, commonjs]
+        tech: Electron utility process
+        desc: The default owner of runtime work - the gRPC, REST and WebSocket mocks, native gRPC calls and large payloads. Restarted once after a crash.
+        code: electron/runtime/utility-runtime-entry.cjs
+        apis:
+          - id: commands
+            name: Runtime protocol
+            protocol: Command, response and event envelopes over a MessagePort
+        children:
+          runtimecore:
+            kind: component
+            name: Runtime core
+            desc: Takes commands, runs the mock runtime and native gRPC, publishes status only when it changes. Shared with the CLI daemon.
+            code: lib/runtime/runtime-core.cjs
+          nativegrpc:
+            kind: component
+            name: Native gRPC runner
+            stack: [grpcjs]
+            desc: Calls real gRPC services, unary and server streaming, with TLS and the imported CAs.
+            code: electron/services/native-grpc-runner.cjs
+          payloads:
+            kind: component
+            name: Payload document store
+            desc: Keeps response bodies out of React; viewers pull visible lines, search and copy on demand.
+            code: lib/runtime/payload/payload-document-store.cjs
+
+      transport:
+        kind: container
+        shape: service
+        name: Transport runtime
+        stack: [electron, node, protobufjs]
+        tech: Disposable Electron utility process
+        desc: One process per gRPC-Web transport; holds large payload documents; thrown away on crash.
+        code: electron/runtime/transport-runtime-entry.cjs
+
+      cli:
+        kind: container
+        shape: tool
+        name: layang CLI
+        stack: [node, commonjs]
+        tech: Portable package with a private Node.js
+        desc: Runs, validates, mocks, documents, benchmarks and versions the same workspace without the desktop app.
+        code: bin/layang.cjs
+        apis:
+          - id: cli
+            name: Command line
+            protocol: "layang run | validate | mock:* | docs:* | schema:* | git:* | benchmark"
+        children:
+          commands:
+            kind: component
+            name: Commands
+            desc: Parses arguments and dispatches; sets the exit code.
+            code: lib/cli-args.cjs
+          runner:
+            kind: component
+            name: Request runner
+            desc: Sends saved requests and examples, runs their tests and benchmarks.
+            code: lib/cli-runner.cjs
+          mockd:
+            kind: component
+            name: Mock daemon
+            desc: Starts the mock servers in the background; status, reload, logs, stop.
+            code: lib/cli-mock.cjs
+          schemacmd:
+            kind: component
+            name: Schema commands
+            desc: Imports, diffs, archives and repairs proto revisions.
+            code: lib/cli-schema.cjs
+          docscmd:
+            kind: component
+            name: Docs builder
+            desc: Builds and checks Markdown and HTML docs, OpenAPI 3.1 and gRPC references.
+            code: lib/docs-workspace.cjs
+          gitcmd:
+            kind: component
+            name: Git commands
+            desc: The same Git operations as the desktop, plus a secrets check.
+            code: lib/cli-git.cjs
+
+      core:
+        kind: container
+        shape: component
+        name: Shared library
+        stack: [commonjs, yaml, protobufjs]
+        tech: CommonJS modules in lib/
+        desc: Workspace codec, scenario repository, matchers and proto loading, used by the desktop and the CLI alike.
+        code: lib/
+        children:
+          codec:
+            kind: component
+            name: Workspace codec
+            desc: Reads and writes workspace v6 YAML; checks versions.
+            code: lib/workspace-v6-codec.cjs
+          scenarios:
+            kind: component
+            name: Scenario repository
+            desc: File-based gRPC scenarios with revisions, content hashes and an incremental index.
+            code: lib/grpc-scenario-repository.cjs
+          matchers:
+            kind: component
+            name: Mock matching
+            desc: Scenario selection and matchers shared by the UI, the CLI and the runtime.
+            code: lib/mock-runtime.cjs
+          protoload:
+            kind: component
+            name: Proto loader
+            desc: Loads the proto revisions of a workspace into a catalog.
+            code: lib/load-grpc-proto-workspace.cjs
+
+      workspace:
+        kind: datastore
+        shape: files
+        name: Workspace folder
+        stack: [yaml, git]
+        tech: YAML files in a Git repository
+        desc: The source of truth. The desktop and the CLI read and write the same files.
+        stores: [layang.yml, collections, protos, environments, mocks, workspace-schemas, docs, .layang local state]
+
+      settings:
+        kind: datastore
+        shape: files
+        name: Machine settings
+        tech: Electron userData · OS safe storage
+        desc: Per machine, never in the workspace.
+        stores: [imported certificates, TLS bypass, logger settings, app zoom, granted folders, secrets]
+
+relations:
+
+  # people and outside systems
+  - { from: developer, to: layang.renderer, does: "Builds requests, edits mocks and docs" }
+  - { from: developer, to: layang.cli, does: "Runs validate, mock:start, docs:build", api: "layang.cli#cli" }
+  - { from: frontend, to: clientapp, does: Builds and runs }
+  - { from: clientapp, to: layang.mocks, does: Calls instead of the real back end }
+  - { from: ci, to: layang.cli, does: "Runs validate, mock:check, docs:check", api: "layang.cli#cli" }
+  - { from: githost, to: layang.workspace, does: Versions, via: git }
+  - { from: releases, to: layang.main, does: Delivers installers and updates }
+  - { from: releases, to: layang.cli, does: Delivers the portable CLI }
+
+  # containers
+  - { from: layang.renderer, to: layang.main, does: "Reads and saves the workspace, sends requests, controls mocks", via: preload IPC, api: "layang.main#ipc" }
+  - { from: layang.main, to: layang.mocks, does: "Runs Web Access" }
+  - { from: layang.utility, to: layang.mocks, does: "Hosts the gRPC, REST and WebSocket mocks" }
+  - { from: layang.main, to: layang.utility, does: Sends runtime commands, api: "layang.utility#commands" }
+  - { from: layang.main, to: layang.transport, does: Runs gRPC-Web transports }
+  - { from: layang.main, to: layang.workspace, does: Reads and writes granted folders }
+  - { from: layang.main, to: layang.settings, does: Reads and writes }
+  - { from: layang.main, to: targets, does: Sends REST and native gRPC requests, via: net.fetch · grpc-js }
+  - { from: layang.main, to: githost, does: "Fetch, pull, push", via: git }
+  - { from: layang.main, to: layang.core, does: Uses }
+  - { from: layang.transport, to: targets, does: Streams gRPC-Web }
+  - { from: layang.utility, to: targets, does: Native gRPC calls }
+  - { from: layang.cli, to: layang.core, does: Uses }
+  - { from: layang.cli, to: layang.mocks, does: Runs as a daemon }
+  - { from: layang.cli, to: layang.workspace, does: Reads and writes }
+  - { from: layang.cli, to: targets, does: Sends requests and benchmarks }
+  - { from: layang.cli, to: githost, does: "Clone, fetch, pull, push", via: git }
+  - { from: layang.mocks, to: layang.workspace, does: Reads scenarios and protos }
+  - { from: layang.mocks, to: layang.core, does: Uses }
+
+  # inside the Workbench UI
+  - { from: layang.renderer.shell, to: layang.renderer.requests, does: Opens tabs }
+  - { from: layang.renderer.shell, to: layang.renderer.mockui, does: Opens }
+  - { from: layang.renderer.shell, to: layang.renderer.schemas, does: Opens }
+  - { from: layang.renderer.shell, to: layang.renderer.docsui, does: Opens }
+  - { from: layang.renderer.shell, to: layang.renderer.gitui, does: Opens }
+  - { from: layang.renderer.requests, to: layang.renderer.responses, does: Shows results in }
+  - { from: layang.renderer.requests, to: layang.renderer.webclient, does: Encodes gRPC-Web with }
+  - { from: layang.renderer.requests, to: layang.renderer.bridge, does: Sends REST and gRPC }
+  - { from: layang.renderer.mockui, to: layang.renderer.bridge, does: "Saves, activates, sends" }
+  - { from: layang.renderer.schemas, to: layang.renderer.bridge, does: Imports protos }
+  - { from: layang.renderer.docsui, to: layang.renderer.bridge, does: Builds docs }
+  - { from: layang.renderer.gitui, to: layang.renderer.bridge, does: Runs Git }
+  - { from: layang.renderer.bridge, to: layang.main.trustgate, does: invoke, via: ipcRenderer, api: "layang.main#ipc" }
+
+  # inside the main process
+  - { from: layang.main.trustgate, to: layang.main.ipc, does: Passes trusted calls }
+  - { from: layang.main.windows, to: layang.main.trustgate, does: Registers windows }
+  - { from: layang.main.ipc, to: layang.main.access, does: Reads and writes files }
+  - { from: layang.main.ipc, to: layang.main.resttransport, does: REST requests }
+  - { from: layang.main.ipc, to: layang.main.githooks, does: Git }
+  - { from: layang.main.ipc, to: layang.main.runtimehost, does: Runtime commands }
+  - { from: layang.main.ipc, to: layang.main.certs, does: Settings }
+  - { from: layang.main.ipc, to: layang.mocks.gateway, does: "Web Access start, apply, send" }
+  - { from: layang.main.access, to: layang.main.migration, does: Upgrades old workspaces }
+  - { from: layang.main.access, to: layang.workspace, does: Reads and writes }
+  - { from: layang.main.migration, to: layang.workspace, does: Rewrites with backups }
+  - { from: layang.main.certs, to: layang.settings, does: Stores }
+  - { from: layang.main.resttransport, to: layang.main.certs, does: Trusts imported CAs }
+  - { from: layang.main.resttransport, to: targets, does: HTTP(S), via: net.fetch }
+  - { from: layang.main.githooks, to: githost, does: Fetch and push, via: git }
+  - { from: layang.main.runtimehost, to: layang.utility.runtimecore, does: "Mock start, update, stop; gRPC calls", api: "layang.utility#commands" }
+  - { from: layang.utility.runtimecore, to: layang.mocks.grpcmock, does: "Starts, updates, stops" }
+  - { from: layang.utility.runtimecore, to: layang.mocks.restmock, does: "Starts, updates, stops" }
+  - { from: layang.utility.runtimecore, to: layang.mocks.wsmock, does: "Starts, updates, stops" }
+  - { from: layang.utility.runtimecore, to: layang.utility.nativegrpc, does: Runs calls }
+  - { from: layang.utility.nativegrpc, to: targets, does: gRPC, via: grpc-js }
+  - { from: layang.utility.nativegrpc, to: layang.utility.payloads, does: Stores message bodies }
+  - { from: layang.utility.runtimecore, to: layang.main.runtimehost, does: "Status changes, documentRefs" }
+  - { from: layang.main.runtimehost, to: layang.transport, does: Starts and disposes }
+
+  # inside the mock servers
+  - { from: clientapp, to: layang.mocks.webproxy, does: Calls from a browser, api: "layang.mocks#grpcweb" }
+  - { from: clientapp, to: layang.mocks.grpcmock, does: Calls from a service, api: "layang.mocks#grpc" }
+  - { from: clientapp, to: layang.mocks.restmock, does: Calls, api: "layang.mocks#rest" }
+  - { from: clientapp, to: layang.mocks.wsmock, does: Connects, api: "layang.mocks#ws" }
+  - { from: layang.mocks.webproxy, to: layang.mocks.grpcmock, does: Forwards as gRPC }
+  - { from: layang.mocks.webproxy, to: targets, does: Forwards to another target }
+  - { from: layang.mocks.gateway, to: layang.mocks.grpcmock, does: Pushes stream messages }
+  - { from: layang.mocks.gateway, to: layang.mocks.webproxy, does: Runs Web Access with }
+  - { from: layang.mocks.grpcmock, to: layang.core.matchers, does: Selects and matches scenarios }
+  - { from: layang.mocks.restmock, to: layang.core.matchers, does: Matches routes }
+  - { from: layang.mocks.wsmock, to: layang.core.matchers, does: Selects scenarios }
+  - { from: layang.mocks.grpcmock, to: layang.core.protoload, does: Loads protos }
+  - { from: layang.mocks.grpcmock, to: layang.core.scenarios, does: Reads active revisions }
+
+  # inside the CLI
+  - { from: layang.cli.commands, to: layang.cli.runner, does: "run, example:run, benchmark" }
+  - { from: layang.cli.commands, to: layang.cli.mockd, does: "mock:*" }
+  - { from: layang.cli.commands, to: layang.cli.schemacmd, does: "schema:*" }
+  - { from: layang.cli.commands, to: layang.cli.docscmd, does: "docs:*" }
+  - { from: layang.cli.commands, to: layang.cli.gitcmd, does: "git:*" }
+  - { from: layang.cli.commands, to: layang.core.codec, does: "validate, workspace:migrate" }
+  - { from: layang.cli.runner, to: targets, does: Sends requests }
+  - { from: layang.cli.runner, to: layang.core.codec, does: Reads collections }
+  - { from: layang.cli.mockd, to: layang.mocks, does: Runs in the background }
+  - { from: layang.cli.schemacmd, to: layang.core.protoload, does: Loads and diffs protos }
+  - { from: layang.cli.docscmd, to: layang.core.codec, does: Reads requests and examples }
+  - { from: layang.cli.gitcmd, to: githost, does: "Clone, fetch, push", via: git }
+
+  # inside the shared library
+  - { from: layang.core.codec, to: layang.workspace, does: Reads and writes YAML }
+  - { from: layang.core.scenarios, to: layang.workspace, does: "Reads, writes, hashes scenarios" }
+  - { from: layang.core.protoload, to: layang.workspace, does: Reads proto revisions }
