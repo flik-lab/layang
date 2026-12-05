@@ -42,7 +42,7 @@ These are three different things:
 - **Activate** builds a snapshot from disk inside the privileged boundary and hands it to the running mock, which acknowledges the version. The window cannot choose a body or override a hash.
 - **Manual Send** needs the saved and the acknowledged revision to match. Stale or unsaved changes are rejected.
 
-<Diagram at="flow-activate-scenario" title="Activate a gRPC mock scenario" height={600} />
+<Diagram flow="activate-scenario" title="Activate a gRPC mock scenario" height={600} />
 
 ## REST and WebSocket rules
 
@@ -59,4 +59,4 @@ These are three different things:
 
 Browsers cannot speak native gRPC. Web Access accepts gRPC-Web, checks the CORS origin and forwards to the gRPC mock or to another target.
 
-<Diagram at="sequence-web-access-call" title="A browser app calls the mock" height={480} />
+<Diagram flow="web-access-call" mode="sequence" title="A browser app calls the mock" height={480} />

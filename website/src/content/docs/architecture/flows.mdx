@@ -5,30 +5,30 @@ description: Step by step, how a request, a scenario activation and a stream mov
 
 import Diagram from "../../../components/Diagram.astro";
 
-Each flow plays on its own. Press **Pause** or **Steps** to go through it at your pace. The same steps can be shown two ways: **Map** plays them over the architecture diagram, **Sequence** draws them as a sequence diagram. Switch with the Map / Sequence buttons at the top of the frame.
+Each flow opens at its first step: press **Play**, or step with **Next**. The same steps can be shown two ways: **Blocks** plays them over the architecture diagram, **Sequence** draws them as a sequence diagram. Switch with the Blocks / Sequence buttons above the frame.
 
 ## Send a REST request
 
 The request leaves from the main process, not from the window. The gate checks the sender first.
 
-<Diagram at="flow-send-rest" title="Send a REST request" height={600} />
+<Diagram flow="send-rest" title="Send a REST request" height={600} />
 
 ## Stream a native gRPC call
 
 Message bodies stay in the utility process. The window gets a `documentRef` and pulls only the lines it shows, so a long stream does not grow React state.
 
-<Diagram at="sequence-grpc-stream" title="Stream a native gRPC call" height={600} />
+<Diagram flow="grpc-stream" mode="sequence" title="Stream a native gRPC call" height={600} />
 
 ## Activate a gRPC mock scenario
 
 Save writes a revision. Activate builds the snapshot from disk and replaces the running config without a restart.
 
-<Diagram at="sequence-activate-scenario" title="Activate a gRPC mock scenario" height={620} />
+<Diagram flow="activate-scenario" mode="sequence" title="Activate a gRPC mock scenario" height={620} />
 
 ## A browser app calls the mock through Web Access
 
-<Diagram at="flow-web-access-call" title="A browser app calls the mock" height={540} />
+<Diagram flow="web-access-call" title="A browser app calls the mock" height={540} />
 
 ## Check a workspace in CI
 
-<Diagram at="flow-ci-validate" title="Check a workspace in CI" height={520} />
+<Diagram flow="ci-validate" title="Check a workspace in CI" height={520} />

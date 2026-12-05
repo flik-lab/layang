@@ -1,11 +1,16 @@
 ---
 // A live architecture diagram: the offline viewer that Farchi builds from ../architecture, opened at one view or page.
 // The frame shows only the diagram (embed mode) in the docs' own theme; "Open full screen" opens the whole viewer.
+// With `flow`, the bar has a switch between the flow over the blocks and the same flow as a sequence diagram.
 interface Props {
   /** File under public/diagrams/, without .html. */
   src?: string;
   /** A view id (c1), a page (overview, doc, decisions, tech), doc-N / adr-N, flow-ID or focus-TAG. */
   at?: string;
+  /** A flow id: shows the flow with a Blocks / Sequence switch. Takes the place of `at`. */
+  flow?: string;
+  /** How a flow opens: over the blocks (default) or as a sequence diagram. */
+  mode?: "blocks" | "sequence";
   title: string;
   height?: number;
   /** Keep the viewer's sidebar and toolbars in the frame. */
@@ -13,15 +18,22 @@ interface Props {
   /** Turn Arrange on, so readers can drag cards. Nothing is saved. */
   arrange?: boolean;
 }
-const { src = "architecture", at = "", title, height = 520, chrome = false, arrange = false } = Astro.props;
+const { src = "architecture", at = "", flow, mode = "blocks", title, height = 520, chrome = false, arrange = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const file = `${base}/diagrams/${src}.html`;
-const hash = at ? `#${at}` : "";
+const route = flow ? `${mode === "sequence" ? "sequence" : "flow"}-${flow}` : at;
+const hash = route ? `#${route}` : "";
 const href = `${file}${hash}`;
 ---
 <figure class="fa-diagram not-content">
   <div class="bar">
     <b>{title}</b><span>live diagram</span>
+    {flow && (
+      <span class="fa-switch" role="group" aria-label="Show the flow as">
+        <button type="button" data-route={`flow-${flow}`} aria-pressed={String(mode !== "sequence")}>Blocks</button>
+        <button type="button" data-route={`sequence-${flow}`} aria-pressed={String(mode === "sequence")}>Sequence</button>
+      </span>
+    )}
     <a href={href} target="_blank" rel="noopener">Open full screen ↗</a>
   </div>
   <iframe data-file={file} data-hash={hash} data-chrome={chrome ? "" : undefined} data-arrange={arrange ? "" : undefined} title={title} loading="lazy" style={`height:${height}px`}></iframe>
@@ -41,4 +53,20 @@ const href = `${file}${hash}`;
   };
   point();
   new MutationObserver(point).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  // Blocks / Sequence: the same flow, drawn over the containers or as a sequence diagram.
+  for (const figure of document.querySelectorAll<HTMLElement>(".fa-diagram")) {
+    const buttons = figure.querySelectorAll<HTMLButtonElement>(".fa-switch button");
+    const frame = figure.querySelector<HTMLIFrameElement>("iframe");
+    const link = figure.querySelector<HTMLAnchorElement>(".bar a");
+    for (const button of buttons) {
+      button.addEventListener("click", () => {
+        if (!frame) return;
+        frame.dataset.hash = `#${button.dataset.route}`;
+        for (const other of buttons) other.setAttribute("aria-pressed", String(other === button));
+        if (link) link.href = `${frame.dataset.file}${frame.dataset.hash}`;
+        point();
+      });
+    }
+  }
 </script>
