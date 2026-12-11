@@ -70,7 +70,7 @@
     "tailwind-merge": "3.7.1",
     "tailwindcss": "4.3.5",
     "tailwindcss-animate": "1.0.7",
-    "typescript": "6.0.3",
+    "typescript": "7.0.2",
     "wait-on": "9.5.1"
   },
   "description": "Layang is a local-first REST, WebSocket, gRPC, gRPC-Web, mock server, benchmark, and documentation workbench with portable workspace folders.",
